@@ -1,4 +1,6 @@
 // Gửi email không cần cài thêm gói npm. Thứ tự ưu tiên:
+// - GMAIL_REFRESH_TOKEN set         -> gửi qua Gmail API bằng HTTPS (không cần cổng SMTP, dùng trên Render miễn phí).
+//                                      Lấy mã bằng: node scripts/gmailAuthorize.js. Client OAuth lấy từ GOOGLE_CLIENT_ID/SECRET.
 // - BREVO_API_KEY set               -> gửi qua Brevo HTTP API (https://brevo.com, miễn phí 300 email/ngày). Dùng trên host
 //                                      chặn cổng SMTP (Render gói miễn phí). Người gửi (MAIL_FROM hoặc SMTP_USER) phải được xác minh trong Brevo.
 // - SMTP_USER + SMTP_PASS set       -> gửi qua SMTP, mặc định Gmail (smtp.gmail.com:465, dùng Mật khẩu ứng dụng), gửi được tới mọi địa chỉ.
@@ -21,7 +23,7 @@ const layout = ({ title, intro, actionLabel, actionUrl, note }) => `<!doctype ht
 </table></td></tr></table></body></html>`;
 
 let transportOverride = null;
-const { sendSmtp, parseAddress } = require("./smtpClient");
+const { sendSmtp, parseAddress, buildMessage } = require("./smtpClient");
 // Giá trị mẫu như "re_xxxxxxxx" hay "your_app_password" coi như chưa điền
 const realValue = (value) => {
   const text = String(value || "").trim();
@@ -38,6 +40,52 @@ const smtpConfig = () => {
   const fromEmail = wanted.email && !/resend\.dev$/i.test(wanted.email) ? wanted.email : user;
   return { host, port: Number(process.env.SMTP_PORT || 465), user, pass, from: `${wanted.name || "sandwich beauty"} <${fromEmail}>` };
 };
+// ---- Gmail API: đổi refresh token lấy access token (giữ trong bộ nhớ tới gần hết hạn) rồi gửi email dạng MIME ----
+const gmailConfig = () => {
+  const refreshToken = realValue(process.env.GMAIL_REFRESH_TOKEN);
+  const clientId = realValue(process.env.GMAIL_CLIENT_ID) || realValue(process.env.GOOGLE_CLIENT_ID);
+  const clientSecret = realValue(process.env.GMAIL_CLIENT_SECRET) || realValue(process.env.GOOGLE_CLIENT_SECRET);
+  const user = realValue(process.env.GMAIL_USER) || realValue(process.env.SMTP_USER);
+  if (!refreshToken || !clientId || !clientSecret || !user) return null;
+  const wanted = parseAddress(process.env.MAIL_FROM || "");
+  return { refreshToken, clientId, clientSecret, user, from: `${wanted.name || "sandwich beauty"} <${user}>` };
+};
+let gmailToken = { value: "", expiresAt: 0 };
+const fetchJson = async (url, options, label) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    let body = null;
+    try { body = await response.json(); } catch { /* bỏ qua */ }
+    if (!response.ok) {
+      const detail = String(body?.error_description || body?.error?.message || body?.error || "").slice(0, 300);
+      throw new MailError(`${label}_${response.status}`, detail);
+    }
+    return body;
+  } catch (error) {
+    throw error instanceof MailError ? error : new MailError(`${label}_FAILED`, error?.name === "AbortError" ? "Hết thời gian chờ Google" : String(error?.message || ""));
+  } finally { clearTimeout(timer); }
+};
+const gmailAccessToken = async (cfg) => {
+  if (gmailToken.value && Date.now() < gmailToken.expiresAt) return gmailToken.value;
+  const body = await fetchJson("https://oauth2.googleapis.com/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: cfg.clientId, client_secret: cfg.clientSecret, refresh_token: cfg.refreshToken, grant_type: "refresh_token" }),
+  }, "GMAIL_TOKEN");
+  gmailToken = { value: body.access_token, expiresAt: Date.now() + Math.max(60, Number(body.expires_in || 3600) - 120) * 1000 };
+  return gmailToken.value;
+};
+const sendGmail = async (cfg, { to, subject, html, text, headers }) => {
+  const mime = buildMessage({ from: cfg.from, to, subject, text, html, headers }).replace(/\r\n\.\./g, "\r\n.");
+  const token = await gmailAccessToken(cfg);
+  await fetchJson("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+    method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ raw: Buffer.from(mime, "utf8").toString("base64url") }),
+  }, "GMAIL_SEND");
+  return { delivered: true };
+};
+
 const brevoConfig = () => {
   const key = realValue(process.env.BREVO_API_KEY);
   if (!key) return null;
@@ -69,10 +117,12 @@ const sendBrevo = async ({ key, sender }, { to, subject, html, text, headers }) 
     throw error instanceof MailError ? error : new MailError("MAIL_SEND_FAILED", error?.name === "AbortError" ? "Hết thời gian chờ Brevo" : String(error?.message || ""));
   } finally { clearTimeout(timer); }
 };
-const mailProvider = () => brevoConfig() ? "brevo" : smtpConfig() ? "smtp" : (realValue(process.env.RESEND_API_KEY) && realValue(process.env.MAIL_FROM) ? "resend" : "");
+const mailProvider = () => gmailConfig() ? "gmail" : brevoConfig() ? "brevo" : smtpConfig() ? "smtp" : (realValue(process.env.RESEND_API_KEY) && realValue(process.env.MAIL_FROM) ? "resend" : "");
 
 const sendMail = async ({ to, subject, html, text, headers }) => {
   if (transportOverride) return transportOverride({ to, subject, html, text, headers });
+  const gmail = gmailConfig();
+  if (gmail) return sendGmail(gmail, { to, subject, html, text, headers });
   const brevo = brevoConfig();
   if (brevo) return sendBrevo(brevo, { to, subject, html, text, headers });
   const smtp = smtpConfig();
@@ -193,4 +243,4 @@ const sendNewsletterIssue = (subscriber, campaign) => sendMail({
 const setMailTransportForTests = (fn) => { transportOverride = fn; };
 const isMailConfigured = () => Boolean(mailProvider());
 
-module.exports = { mailProvider, smtpConfig, brevoConfig, sendMail, sendPasswordResetMail, sendVerifyMail, sendNewsletterWelcome, sendNewsletterIssue, unsubscribeLinks, setMailTransportForTests, isMailConfigured, MailError };
+module.exports = { mailProvider, smtpConfig, brevoConfig, gmailConfig, sendMail, sendPasswordResetMail, sendVerifyMail, sendNewsletterWelcome, sendNewsletterIssue, unsubscribeLinks, setMailTransportForTests, isMailConfigured, MailError };

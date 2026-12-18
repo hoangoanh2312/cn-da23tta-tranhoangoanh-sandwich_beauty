@@ -1,0 +1,28 @@
+# Chạy toàn bộ web bằng Docker:  docker compose -f docker/docker-compose.yml up --build
+# Cơ sở dữ liệu dùng MongoDB Atlas (MONGO_URI trong backend/.env) vì tạo đơn hàng cần transaction (replica set).
+services:
+  backend:
+    build:
+      context: ../backend
+      dockerfile: ../docker/backend.Dockerfile
+    env_file: ../backend/.env
+    environment:
+      PORT: 5000
+      # Chạy thử trên máy: giữ development để CORS chấp nhận http://localhost. Trên host đổi thành production.
+      NODE_ENV: ${NODE_ENV:-development}
+    ports:
+      - "5000:5000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: ../docker/frontend.Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:5000/api}
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped

@@ -33,7 +33,8 @@ const startServer = async ({ ensureOrderIdempotencyIndex = true } = {}) => {
     {
       const { mailProvider, smtpConfig } = require("./services/mailService");
       const provider = mailProvider();
-      console.log(provider === "smtp" ? `Gửi email: SMTP ${smtpConfig().host} (${smtpConfig().user})`
+      console.log(provider === "brevo" ? `Gửi email: Brevo HTTP API (người gửi ${require("./services/mailService").brevoConfig().sender.email})`
+        : provider === "smtp" ? `Gửi email: SMTP ${smtpConfig().host} (${smtpConfig().user})`
         : provider === "resend" ? "Gửi email: Resend (địa chỉ onboarding@resend.dev chỉ gửi được tới email chủ tài khoản Resend)"
         : "Gửi email: CHƯA CẤU HÌNH, email chỉ in ra cửa sổ này (điền SMTP_USER và SMTP_PASS trong .env)");
     }

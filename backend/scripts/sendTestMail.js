@@ -7,7 +7,7 @@ const { mailProvider, smtpConfig, sendMail } = require("../services/mailService"
   if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) { console.log('Cách dùng: npm run mail:test -- email.nhan@gmail.com'); process.exitCode = 1; return; }
   const provider = mailProvider();
   if (!provider) { console.log("Chưa cấu hình gửi email: điền SMTP_USER và SMTP_PASS (Mật khẩu ứng dụng Gmail) trong backend/.env"); process.exitCode = 1; return; }
-  console.log(provider === "smtp" ? `Gửi qua SMTP ${smtpConfig().host} bằng ${smtpConfig().user}` : "Gửi qua Resend");
+  console.log(provider === "brevo" ? "Gửi qua Brevo" : provider === "smtp" ? `Gửi qua SMTP ${smtpConfig().host} bằng ${smtpConfig().user}` : "Gửi qua Resend");
   try {
     await sendMail({ to, subject: "Email thử từ sandwich beauty", text: "Nếu bạn đọc được email này, máy chủ đã gửi email thành công", html: "<p>Nếu bạn đọc được email này, máy chủ <b>sandwich beauty</b> đã gửi email thành công</p>" });
     console.log(`ĐÃ GỬI tới ${to}, kiểm tra hộp thư (cả mục Quảng cáo và Thư rác)`);

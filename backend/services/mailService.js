@@ -1,4 +1,6 @@
 // Gửi email không cần cài thêm gói npm. Thứ tự ưu tiên:
+// - BREVO_API_KEY set               -> gửi qua Brevo HTTP API (https://brevo.com, miễn phí 300 email/ngày). Dùng trên host
+//                                      chặn cổng SMTP (Render gói miễn phí). Người gửi (MAIL_FROM hoặc SMTP_USER) phải được xác minh trong Brevo.
 // - SMTP_USER + SMTP_PASS set       -> gửi qua SMTP, mặc định Gmail (smtp.gmail.com:465, dùng Mật khẩu ứng dụng), gửi được tới mọi địa chỉ.
 // - RESEND_API_KEY + MAIL_FROM set  -> sends through the Resend HTTP API (https://resend.com, free tier).
 // - otherwise, outside production    -> prints the e-mail (with its link) in the backend console so the flow can be demoed.
@@ -36,10 +38,43 @@ const smtpConfig = () => {
   const fromEmail = wanted.email && !/resend\.dev$/i.test(wanted.email) ? wanted.email : user;
   return { host, port: Number(process.env.SMTP_PORT || 465), user, pass, from: `${wanted.name || "sandwich beauty"} <${fromEmail}>` };
 };
-const mailProvider = () => smtpConfig() ? "smtp" : (realValue(process.env.RESEND_API_KEY) && realValue(process.env.MAIL_FROM) ? "resend" : "");
+const brevoConfig = () => {
+  const key = realValue(process.env.BREVO_API_KEY);
+  if (!key) return null;
+  const wanted = parseAddress(process.env.MAIL_FROM || "");
+  const email = wanted.email && !/resend\.dev$/i.test(wanted.email) ? wanted.email : realValue(process.env.SMTP_USER);
+  return email ? { key, sender: { name: wanted.name || "sandwich beauty", email } } : null;
+};
+const sendBrevo = async ({ key, sender }, { to, subject, html, text, headers }) => {
+  const { "Reply-To": replyTo, ...otherHeaders } = headers || {};
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST", signal: controller.signal,
+      headers: { "api-key": key, "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        sender, to: [{ email: to }], subject, htmlContent: html, textContent: text,
+        ...(replyTo ? { replyTo: { email: replyTo } } : {}),
+        ...(Object.keys(otherHeaders).length ? { headers: otherHeaders } : {}),
+      }),
+    });
+    if (!response.ok) {
+      let detail = "";
+      try { const body = await response.json(); detail = String(body?.message || body?.code || "").slice(0, 300); } catch { /* bỏ qua */ }
+      throw new MailError(`MAIL_SEND_FAILED_${response.status}`, detail);
+    }
+    return { delivered: true };
+  } catch (error) {
+    throw error instanceof MailError ? error : new MailError("MAIL_SEND_FAILED", error?.name === "AbortError" ? "Hết thời gian chờ Brevo" : String(error?.message || ""));
+  } finally { clearTimeout(timer); }
+};
+const mailProvider = () => brevoConfig() ? "brevo" : smtpConfig() ? "smtp" : (realValue(process.env.RESEND_API_KEY) && realValue(process.env.MAIL_FROM) ? "resend" : "");
 
 const sendMail = async ({ to, subject, html, text, headers }) => {
   if (transportOverride) return transportOverride({ to, subject, html, text, headers });
+  const brevo = brevoConfig();
+  if (brevo) return sendBrevo(brevo, { to, subject, html, text, headers });
   const smtp = smtpConfig();
   if (smtp) {
     try {
@@ -158,4 +193,4 @@ const sendNewsletterIssue = (subscriber, campaign) => sendMail({
 const setMailTransportForTests = (fn) => { transportOverride = fn; };
 const isMailConfigured = () => Boolean(mailProvider());
 
-module.exports = { mailProvider, smtpConfig, sendMail, sendPasswordResetMail, sendVerifyMail, sendNewsletterWelcome, sendNewsletterIssue, unsubscribeLinks, setMailTransportForTests, isMailConfigured, MailError };
+module.exports = { mailProvider, smtpConfig, brevoConfig, sendMail, sendPasswordResetMail, sendVerifyMail, sendNewsletterWelcome, sendNewsletterIssue, unsubscribeLinks, setMailTransportForTests, isMailConfigured, MailError };

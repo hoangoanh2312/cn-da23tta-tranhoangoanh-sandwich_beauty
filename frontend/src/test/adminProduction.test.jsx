@@ -20,7 +20,7 @@ describe("production admin UI", () => {
     render(<MemoryRouter><Dashboard /></MemoryRouter>);
     await waitFor(() => expect(screen.getByText(/1\.250\.000/)).toBeInTheDocument());
     expect(screen.getByText("12")).toBeInTheDocument();
-    expect(screen.getByText("Thương hiệu active")).toBeInTheDocument();
+    expect(screen.getByText("Thương hiệu đang hoạt động")).toBeInTheDocument();
     expect(screen.queryByText(/Chưa có API/i)).not.toBeInTheDocument();
   });
   it("shows a compact five-column product table with correct SKU price and safe admin links", async () => {

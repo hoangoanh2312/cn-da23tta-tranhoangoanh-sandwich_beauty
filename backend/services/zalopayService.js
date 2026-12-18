@@ -14,7 +14,7 @@ const config = (env = process.env) => {
     key1: (env.ZALOPAY_KEY1 || "").trim(),
     key2: (env.ZALOPAY_KEY2 || "").trim(),
     endpoint: (env.ZALOPAY_ENDPOINT || SANDBOX_ENDPOINT).trim().replace(/\/+$/, ""),
-    redirectUrl: (env.ZALOPAY_REDIRECT_URL || `${(env.GOOGLE_FRONTEND_ORIGIN || "http://localhost:5173").replace(/\/+$/, "")}/payment/result`).trim(),
+    redirectUrl: (env.ZALOPAY_REDIRECT_URL || `${(env.FRONTEND_URL || env.GOOGLE_FRONTEND_ORIGIN || "http://localhost:5173").replace(/\/+$/, "")}/payment/result`).trim(),
     callbackUrl: (env.ZALOPAY_CALLBACK_URL || "").trim(),
   };
   return value;

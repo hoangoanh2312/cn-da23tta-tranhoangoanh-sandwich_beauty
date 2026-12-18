@@ -41,7 +41,9 @@ const run = async () => {
   assert.throws(() => det.decodeYoloOutput(data, [1, 9, anchors], { numClasses: nc, letterbox: lb, width: 1280, height: 720 }), /SHAPE_MISMATCH/);
 
   // 4. Chuẩn hóa toạ độ 0..1 + nhãn tiếng Việt.
-  const detections = det.toDetections(boxes, { width: 1280, height: 720, names });
+  // Mặc định (dataset ACNE04 gán lớp theo mức độ cả ảnh) chỉ hiển thị "Nốt mụn".
+  assert.ok(det.toDetections(boxes, { width: 1280, height: 720, names }).every((d) => d.classKey === "acne" && d.label === "Nốt mụn"));
+  const detections = det.toDetections(boxes, { width: 1280, height: 720, names, lesionTypes: true });
   const p = detections.find((d) => d.classKey === "papule");
   assert.equal(p.label, "Mụn sẩn viêm");
   assert.equal(p.x, 0.4844); assert.equal(p.width, 0.0313);

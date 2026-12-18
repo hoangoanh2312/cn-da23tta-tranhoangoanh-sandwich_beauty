@@ -51,7 +51,8 @@ const { paymentCapabilities } = require("../services/paymentCapabilities");
 
   // 6) Capabilities: sandbox ok in dev, never in production; keys never exposed.
   assert.equal(paymentCapabilities(process.env).ZALOPAY.mode, "sandbox");
-  assert.equal(paymentCapabilities({ ...process.env, NODE_ENV: "production" }).ZALOPAY.available, false);
+  assert.equal(paymentCapabilities({ ...process.env, NODE_ENV: "production", ALLOW_ZALOPAY_SANDBOX: "" }).ZALOPAY.available, false);
+  assert.equal(paymentCapabilities({ ...process.env, NODE_ENV: "production", ALLOW_ZALOPAY_SANDBOX: "true" }).ZALOPAY.mode, "sandbox");
 
   // 7) Return flow: checksum -> authoritative query -> paid once; amount mismatch rejected.
   const order = { _id: "o1", total: 150000, paymentMethod: "ZALOPAY", orderStatus: "pending", paymentStatus: "unpaid", zalopayAppTransId: "261113_abc", items: [{ variant: "v1", quantity: 1 }], save: async () => {} };

@@ -25,6 +25,10 @@ const { adminAuditTrail } = require("./middleware/adminAuditTrail");
 // Luồng một request: React (axiosClient) -> route -> protect/authorize -> controller -> service -> Mongoose -> MongoDB.
 const createApp = ({ requireDatabase = false } = {}) => {
   const app = express();
+  // Trên host (Render, Railway, Nginx...) request đi qua proxy: tin 1 lớp proxy để req.ip là IP thật của khách.
+  // Thiếu dòng này mọi khách dùng chung IP proxy, giới hạn đăng nhập/AI sẽ khóa cả trang cùng lúc.
+  const trustProxy = process.env.TRUST_PROXY ?? (process.env.NODE_ENV === "production" ? "1" : "");
+  if (trustProxy) app.set("trust proxy", /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy);
   // Development can use Vite's dynamic port. Production only accepts explicitly
   // configured browser origins; CORS never replaces JWT/role authorization.
   const allowedOrigins = (process.env.CORS_ORIGINS || process.env.FRONTEND_URL || "")
@@ -71,6 +75,7 @@ const createApp = ({ requireDatabase = false } = {}) => {
   app.use("/api/contact", contactRoutes);
   app.get("/", (_req, res) => res.status(200).json({ success: true, message: "Máy chủ sandwich beauty đang hoạt động" }));
   app.get("/api/health", (_req, res) => { const connected = mongoose.connection.readyState === 1; res.status(connected ? 200 : 503).json({ success: connected, message: connected ? "Máy chủ hoạt động" : "Máy chủ tạm thời gián đoạn", database: connected ? "connected" : "disconnected" }); });
+  app.use("/api", (_req, res) => res.status(404).json({ success: false, message: "Không tìm thấy API" }));
   // Bắt lỗi chung: JSON gửi lên sai cú pháp -> 400; lỗi khác -> 500 nhưng không lộ chi tiết lỗi ra ngoài.
   app.use((error, req, res, next) => { if (error instanceof SyntaxError && error.status === 400 && "body" in error) return res.status(400).json({ success: false, message: "Dữ liệu JSON không hợp lệ" }); return res.status(500).json({ success: false, message: "Lỗi máy chủ nội bộ" }); });
   return app;

@@ -4,7 +4,8 @@ const dns = require("node:dns");
 const original = dns.lookup, originalResolve = dns.promises.resolve;
 dns.lookup = (host, opts, cb) => { const e = new Error(`getaddrinfo EAI_AGAIN ${host}`); e.code = "EAI_AGAIN"; cb(e); };
 dns.promises.resolve = async (host) => { const e = new Error(`queryTxt ECONNREFUSED ${host}`); e.code = "ECONNREFUSED"; throw e; };
-delete dns.__atlasFallbackInstalled;
+// Chặn lần cài tự động khi require (dùng DNS thật), để chỉ cài bản dùng resolver giả bên dưới
+dns.__atlasFallbackInstalled = true;
 const logs = [];
 const fakeResolver = { setServers() {}, resolve4: (host, cb) => cb(null, ["10.1.2.3"]) };
 const fakePromise = { setServers() {}, resolve: async (host, type) => (type === "SRV" ? [{ name: "ac-x-shard-00-00.abc.mongodb.net", port: 27017 }] : [["authSource=admin"]]) };

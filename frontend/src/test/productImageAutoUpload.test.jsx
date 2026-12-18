@@ -193,7 +193,7 @@ describe("product image auto-upload", () => {
     renderForm("/admin/products/product-1/edit");
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Tên sản phẩm" })).toHaveValue("Serum"));
     expect(screen.getByLabelText("Mới tên phiên bản")).not.toBeRequired();
-    expect(screen.getByLabelText("Mới SKU")).not.toBeRequired();
+    expect(screen.getByLabelText("Mới mã hàng")).not.toBeRequired();
     await confirmSave();
     await waitFor(() => expect(api.put).toHaveBeenCalledWith("/products/product-1", expect.objectContaining({ name: "Serum" }), { sessionProtected: true }));
   });
@@ -207,12 +207,13 @@ describe("product image auto-upload", () => {
     api.post.mockResolvedValueOnce({ data: { data: { variant: { _id: "variant-1", name: "Chai 100 ml", sku: "SERUM-100", size: "100", unit: "ml", price: 100000, salePrice: 90000, stock: 5, isActive: true } } } });
     renderForm("/admin/products/product-1/edit");
     await userEvent.type(await screen.findByLabelText("Mới tên phiên bản"), "Chai 100 ml");
-    await userEvent.type(screen.getByLabelText("Mới SKU"), "SERUM-100");
+    await userEvent.type(screen.getByLabelText("Mới mã hàng"), "SERUM-100");
     await userEvent.type(screen.getByLabelText("Mới dung tích"), "100");
     await userEvent.clear(screen.getByLabelText("Mới giá giảm"));
     await userEvent.type(screen.getByLabelText("Mới giá giảm"), "90000");
     await userEvent.clear(screen.getByLabelText("Mới tồn kho"));
     await userEvent.type(screen.getByLabelText("Mới tồn kho"), "5");
+    await userEvent.type(screen.getByLabelText("Mới lý do tồn kho"), "Nhập kho đầu kỳ");
     await userEvent.click(screen.getByRole("button", { name: "Thêm phiên bản" }));
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/products/product-1/variants", expect.objectContaining({ size: "100", unit: "ml", salePrice: 90000, stock: 5 }), { sessionProtected: true }));
   });
@@ -235,7 +236,8 @@ describe("product image auto-upload", () => {
     renderForm("/admin/products/product-1/edit");
     const stock = await screen.findByLabelText("SKU-100 tồn kho");
     fireEvent.change(stock, { target: { value: "5" } });
-    expect(screen.getByText(/Chưa lưu/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("SKU-100 lý do tồn kho"), { target: { value: "Kiểm kê kho" } });
+    expect(screen.getByText(/\(chưa lưu\)/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Lưu sản phẩm" }));
     expect(screen.getByRole("dialog")).toHaveTextContent("1 SKU đã sửa");
     await userEvent.click(screen.getByRole("button", { name: "Xác nhận lưu" }));
@@ -253,6 +255,7 @@ describe("product image auto-upload", () => {
       .mockResolvedValueOnce({ data: { success: true } });
     renderForm("/admin/products/product-1/edit");
     fireEvent.change(await screen.findByLabelText("SKU-100 tồn kho"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText("SKU-100 lý do tồn kho"), { target: { value: "Kiểm kê kho" } });
     await userEvent.click(screen.getByRole("button", { name: "Lưu sản phẩm" }));
     await userEvent.click(screen.getByRole("button", { name: "Xác nhận lưu" }));
     // Error is repeated near the form and save area; assert inside the confirm dialog.
@@ -271,9 +274,10 @@ describe("product image auto-upload", () => {
       : Promise.resolve({ data: { success: true } }));
     renderForm("/admin/products/product-1/edit");
     fireEvent.change(await screen.findByLabelText("SKU-100 tồn kho"), { target: { value: "4" } });
+    fireEvent.change(screen.getByLabelText("SKU-100 lý do tồn kho"), { target: { value: "Kiểm kê kho" } });
     await userEvent.click(screen.getByRole("button", { name: "Lưu phiên bản" }));
     await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
-    expect(screen.queryByText(/Chưa lưu/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\(chưa lưu\)/)).not.toBeInTheDocument();
     await confirmSave();
     await waitFor(() => expect(api.put).toHaveBeenCalledTimes(2));
     expect(api.put.mock.calls[1][0]).toBe("/products/product-1");

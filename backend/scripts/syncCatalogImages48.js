@@ -7,7 +7,8 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
+// Ảnh gốc sản phẩm nằm ở src/anh (sau khi sắp xếp lại thư mục đồ án).
+const PROJECT_ROOT = path.resolve(__dirname, '..', '..', 'src');
 const MANIFEST = path.resolve(__dirname, '..', 'data', 'catalog48ImageMap.json');
 const CATALOG = path.resolve(__dirname, '..', 'data', 'catalog48Drafts.json');
 

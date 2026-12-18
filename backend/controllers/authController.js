@@ -85,7 +85,7 @@ const register = async (req, res) => {
       emailVerifyExpires: new Date(Date.now() + 24 * 60 * 60 * 1000),
     });
     // Registration never fails because of e-mail delivery; the user can resend from the profile page.
-    sendVerifyMail(user, verify.token).catch((error) => console.error(`Verify mail failed: ${error.code || error.name}`));
+    sendVerifyMail(user, verify.token).catch((error) => console.error(`Verify mail failed: ${error.code || error.name}${error.detail ? ` — ${error.detail}` : ""}`));
 
     return res.status(201).json({
       success: true,
@@ -183,7 +183,7 @@ const forgotPassword = async (req, res) => {
     await sendPasswordResetMail(user, reset.token);
     return res.status(200).json(generic);
   } catch (error) {
-    console.error(`Forgot password failed: ${error.code || error.name || "Error"}`);
+    console.error(`Forgot password failed: ${error.code || error.name || "Error"}${error.detail ? ` — ${error.detail}` : ""}`);
     return res.status(error.code === "MAIL_NOT_CONFIGURED" ? 503 : 500).json({ success: false, message: "Chưa gửi được email đặt lại mật khẩu. Vui lòng thử lại sau." });
   }
 };

@@ -83,6 +83,7 @@ export default function Footer() {
           <h4><LifeBuoy aria-hidden="true" /> HỖ TRỢ</h4>
           <Link to="/giao-hang-doi-tra">Giao hàng và đổi trả</Link>
           <Link to="/cau-hoi-thuong-gap">Câu hỏi thường gặp</Link>
+          <Link to="/chinh-sach-quyen-rieng-tu">Chính sách quyền riêng tư</Link>
           <Link to="/orders">Đơn hàng của tôi</Link>
         </div>
         <div className="footer-contact">

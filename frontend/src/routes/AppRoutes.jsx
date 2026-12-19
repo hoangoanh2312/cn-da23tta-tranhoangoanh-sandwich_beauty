@@ -41,7 +41,7 @@ import OrderDetail from "../pages/OrderDetail";
 import PaymentResult from "../pages/PaymentResult";
 import BankTransfer from "../pages/BankTransfer";
 import Wishlist from "../pages/Wishlist";
-import { AboutPage, CommitmentsPage, FaqPage, ShippingReturnsPage } from "../pages/InfoPages";
+import { AboutPage, CommitmentsPage, FaqPage, PrivacyPage, ShippingReturnsPage } from "../pages/InfoPages";
 import { AdminRoute, CustomerRoute, ProtectedRoute } from "../components/common/RouteGuards";
 // Tối ưu tải trang: các trang quản trị được tách thành file JS riêng (React.lazy + import động).
 // Khách hàng không bao giờ phải tải mã của khu vực admin; admin chỉ tải trang nào mở trang đó.
@@ -73,6 +73,7 @@ export default function AppRoutes() {
         <Route path="/cau-hoi-thuong-gap" element={<FaqPage />} />
         <Route path="/cau-chuyen" element={<AboutPage />} />
         <Route path="/cam-ket" element={<CommitmentsPage />} />
+        <Route path="/chinh-sach-quyen-rieng-tu" element={<PrivacyPage />} />
         <Route path="/huy-nhan-ban-tin" element={<UnsubscribePage />} />
         <Route path="/lien-he" element={<ContactPage />} />
         <Route path="/ma-giam-gia" element={<VouchersPage />} />

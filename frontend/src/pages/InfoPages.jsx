@@ -236,3 +236,46 @@ export function CommitmentsPage() {
     </InfoShell>
   );
 }
+
+// Chính sách quyền riêng tư: mô tả đúng dữ liệu hệ thống đang lưu (bắt buộc khi đưa ứng dụng Google OAuth lên production).
+export function PrivacyPage() {
+  return (
+    <InfoShell eyebrow="QUYỀN RIÊNG TƯ" title="Chính sách quyền riêng tư" intro="sandwich beauty thu thập những dữ liệu nào, dùng vào việc gì và bạn kiểm soát chúng ra sao" art={[ShieldCheck, Lock, EyeOff]}>
+      <section>
+        <h2><KeyRound className="info-h-icon" aria-hidden="true" /> Dữ liệu chúng tôi thu thập</h2>
+        <ul>
+          <li><strong>Tài khoản:</strong> họ tên, email, số điện thoại. Mật khẩu được mã hóa một chiều (bcrypt), chúng tôi không xem được mật khẩu của bạn.</li>
+          <li><strong>Đăng nhập bằng Google:</strong> chỉ nhận họ tên, địa chỉ email và mã định danh tài khoản Google. Chúng tôi không truy cập Gmail, danh bạ hay dữ liệu khác của bạn.</li>
+          <li><strong>Đơn hàng:</strong> sổ địa chỉ giao hàng, sản phẩm đã mua, mã giảm giá đã dùng, trạng thái thanh toán.</li>
+          <li><strong>Phân tích da:</strong> ảnh khuôn mặt chỉ dùng để phân tích rồi bỏ đi, <strong>không được lưu</strong>. Chúng tôi chỉ lưu kết quả (điểm các chỉ số da, gợi ý sản phẩm) vào lịch sử của riêng bạn.</li>
+          <li><strong>Liên hệ và bản tin:</strong> nội dung tin nhắn bạn gửi qua trang Liên hệ, email đăng ký nhận bản tin.</li>
+        </ul>
+      </section>
+      <section>
+        <h2><Sparkles className="info-h-icon" aria-hidden="true" /> Chúng tôi dùng dữ liệu để</h2>
+        <ul>
+          <li>Xử lý, giao và hỗ trợ đơn hàng; gửi email xác minh tài khoản và đặt lại mật khẩu.</li>
+          <li>Phân tích da và gợi ý sản phẩm phù hợp với bạn.</li>
+          <li>Gửi bản tin khi bạn đã đăng ký. Mỗi email bản tin đều có liên kết hủy nhận một chạm.</li>
+        </ul>
+        <p>Chúng tôi <strong>không bán</strong> và không cho thuê dữ liệu cá nhân của bạn.</p>
+      </section>
+      <section>
+        <h2><Boxes className="info-h-icon" aria-hidden="true" /> Dịch vụ bên thứ ba</h2>
+        <ul>
+          <li><strong>Google:</strong> đăng nhập bằng Google, gửi email (Gmail) và trí tuệ nhân tạo Gemini để phân tích ảnh da và trò chuyện. Ảnh được gửi tới Gemini chỉ để phân tích.</li>
+          <li><strong>ZaloPay, chuyển khoản VietQR:</strong> xử lý thanh toán. Chúng tôi không lưu thông tin thẻ hay tài khoản ngân hàng của bạn.</li>
+          <li><strong>MongoDB Atlas:</strong> lưu cơ sở dữ liệu. <strong>Cloudinary:</strong> lưu ảnh sản phẩm của cửa hàng.</li>
+        </ul>
+      </section>
+      <section>
+        <h2><Lock className="info-h-icon" aria-hidden="true" /> Bảo vệ dữ liệu</h2>
+        <p>Kết nối được mã hóa bằng HTTPS. Đăng nhập dùng mã phiên (JWT) lưu trên trình duyệt của bạn; đổi mật khẩu sẽ đăng xuất các phiên cũ. Chỉ quản trị viên được phân quyền mới xem được đơn hàng, và mọi thao tác quản trị đều được ghi nhật ký.</p>
+      </section>
+      <section>
+        <h2><HeartHandshake className="info-h-icon" aria-hidden="true" /> Quyền của bạn</h2>
+        <p>Bạn có thể xem và sửa thông tin tại trang <Link to="/profile">Tài khoản</Link>, hủy nhận bản tin bất cứ lúc nào. Để yêu cầu xóa tài khoản và dữ liệu, vui lòng liên hệ {contactLine()}.</p>
+      </section>
+    </InfoShell>
+  );
+}

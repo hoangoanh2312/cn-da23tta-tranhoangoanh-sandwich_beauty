@@ -8,7 +8,7 @@ Website bán mỹ phẩm chăm sóc da. Khách chụp ảnh khuôn mặt, hệ t
 
 | Họ tên | MSSV | Email | Điện thoại |
 |---|---|---|---|
-| Trần Hoàng Oanh | 110123037 | oanhtran.231205@gmail.com | 0362 200 540 |
+| Trần Hoàng Oanh | 110123037 | 110123037@st.tvu.edu.vn | 0362 200 540 |
 
 Giảng viên hướng dẫn: Ths. Nguyễn Hoàng Duy Thiện
 

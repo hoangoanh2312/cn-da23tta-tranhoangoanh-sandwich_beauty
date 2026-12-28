@@ -262,18 +262,11 @@ export default function SkinAnalysis() {
             <div className="analysis-preview">
               {hasPreview ? <img src={previewUrl} alt="Ảnh khuôn mặt đã chọn; ảnh này sẽ được gửi đến Gemini nếu bạn xác nhận" />
                 : mode === "camera" && ["camera_loading", "camera_ready"].includes(status)
-                  ? <div className="camera-frame"><video ref={videoRef} muted playsInline aria-label="Hình ảnh trực tiếp từ camera"/><span aria-hidden="true"/><div className="skin-face-guide" aria-hidden="true"><em>Trán</em><em>Cằm</em></div>{renderChecks(liveQuality, true)}</div>
+                  ? <div className="camera-frame"><video ref={videoRef} autoPlay muted playsInline webkit-playsinline="true" disablePictureInPicture aria-label="Hình ảnh trực tiếp từ camera"/><span aria-hidden="true"/><div className="skin-face-guide" aria-hidden="true"><em>Trán</em><em>Cằm</em></div>{renderChecks(liveQuality, true)}</div>
                   : <div className="analysis-placeholder"><div className="skin-face-icon"><ScanFace size={62} strokeWidth={1.25}/></div><strong>{mode === "camera" ? "Sẵn sàng chụp chân dung" : "Chọn ảnh khuôn mặt rõ nét"}</strong><small>Không trang điểm đậm, không dùng bộ lọc làm đẹp, ảnh đủ sáng</small></div>}
               {status === "camera_loading" && <div className="analysis-overlay"><LoaderCircle className="spin"/> Đang mở camera...</div>}
               {status === "analyzing" && <div className="analysis-overlay skin-ai-working" role="status"><ScanFace size={46}/><strong>Đang xem xét ảnh</strong><span>Đang phân tích các đặc điểm nhìn thấy, không phải chẩn đoán y khoa</span><div className="skin-indeterminate" aria-hidden="true"><i/></div></div>}
             </div>
-            {renderChecks(hasPreview ? photoQuality : null, false)}
-            {hasPreview && photoNeedsRetake && <p className="analysis-warning">Ảnh chưa lý tưởng nên điểm số có thể kém chính xác. Bạn có thể chụp lại hoặc vẫn phân tích.</p>}
-            <fieldset className="skin-profile" disabled={status === "analyzing"}>
-              <legend>Thông tin của bạn <small>(không bắt buộc — giúp diễn giải kết quả)</small></legend>
-              <label className="skin-age">Tuổi<input type="number" inputMode="numeric" min="13" max="100" value={age} onChange={(event) => setAge(event.target.value.replace(/\D/g, "").slice(0, 3))} placeholder="VD: 21" /></label>
-              <div className="skin-self-type" role="radiogroup" aria-label="Loại da bạn tự nhận"><span>Loại da bạn nghĩ mình có</span><div>{SELF_SKIN_TYPES.map(([value, label]) => <button key={value} type="button" role="radio" aria-checked={selfSkinType === value} className={selfSkinType === value ? "is-active" : ""} onClick={() => setSelfSkinType(selfSkinType === value ? "" : value)}>{label}</button>)}</div></div>
-            </fieldset>
             <input ref={fileInputRef} className="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" onChange={chooseUpload} aria-label="Chọn ảnh khuôn mặt" />
             <div className="analysis-controls">
               {mode === "camera" ? (status === "camera_ready"
@@ -283,6 +276,13 @@ export default function SkinAnalysis() {
               {hasPreview && <button className="btn btn-light" type="button" disabled={status === "analyzing"} onClick={() => { stopCamera(); resetImage(); setStatus("idle"); }}><RefreshCcw/> Bỏ ảnh</button>}
             </div>
             {error && <div className="analysis-error" role="alert"><AlertCircle/> {error}</div>}
+            {renderChecks(hasPreview ? photoQuality : null, false)}
+            {hasPreview && photoNeedsRetake && <p className="analysis-warning">Ảnh chưa lý tưởng nên điểm số có thể kém chính xác. Bạn có thể chụp lại hoặc vẫn phân tích.</p>}
+            <fieldset className="skin-profile" disabled={status === "analyzing"}>
+              <legend>Thông tin của bạn <small>(không bắt buộc — giúp diễn giải kết quả)</small></legend>
+              <label className="skin-age">Tuổi<input type="number" inputMode="numeric" min="13" max="100" value={age} onChange={(event) => setAge(event.target.value.replace(/\D/g, "").slice(0, 3))} placeholder="VD: 21" /></label>
+              <div className="skin-self-type" role="radiogroup" aria-label="Loại da bạn tự nhận"><span>Loại da bạn nghĩ mình có</span><div>{SELF_SKIN_TYPES.map(([value, label]) => <button key={value} type="button" role="radio" aria-checked={selfSkinType === value} className={selfSkinType === value ? "is-active" : ""} onClick={() => setSelfSkinType(selfSkinType === value ? "" : value)}>{label}</button>)}</div></div>
+            </fieldset>
             {hasPreview && <button className="skin-analyze-button" type="button" onClick={analyze} disabled={!privacyAccepted || status === "analyzing"}>
               {status === "analyzing" ? <><LoaderCircle className="spin"/> Đang phân tích...</> : <><ScanFace/> Phân tích da <ArrowRight size={18}/></>}
             </button>}

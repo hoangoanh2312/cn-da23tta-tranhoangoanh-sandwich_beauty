@@ -255,6 +255,6 @@ Danh sách đầy đủ các lệnh `test:*` nằm trong `backend/package.json`.
 
 **sandwich beauty**: *Hiểu làn da, yêu chính mình.*
 
-Trường Đại học Trà Vinh · 2026
+Đại học Trà Vinh · 2026
 
 </div>

@@ -53,6 +53,8 @@ const orderSchema = new mongoose.Schema(
     paymentMethod: { type: String, enum: ["COD", "ZALOPAY", "BANK_TRANSFER"], required: true },
     paymentStatus: { type: String, enum: ["unpaid", "pending_verification", "paid", "failed", "refunded"], default: "unpaid" },
     zalopayAppTransId: { type: String, trim: true, default: undefined },
+    // Mọi mã giao dịch ZaloPay đã tạo cho đơn (mỗi lần bấm thanh toán là một mã mới), để khách trả ở tab cũ vẫn được ghi nhận
+    zalopayAppTransIds: { type: [String], default: undefined },
     zalopayTransId: { type: String, trim: true, default: "" },
     paidAt: { type: Date, default: null },
     // Thời điểm giao thành công, dùng làm ngày ghi nhận doanh thu
@@ -73,6 +75,7 @@ orderSchema.index({ orderStatus: 1, createdAt: -1 });
 orderSchema.index({ orderStatus: 1, reservedUntil: 1 });
 orderSchema.index({ orderCode: 1 }, { unique: true, sparse: true });
 orderSchema.index({ zalopayAppTransId: 1 }, { unique: true, sparse: true });
+orderSchema.index({ zalopayAppTransIds: 1 });
 // A retry of the same authenticated checkout must not create a second order.
 orderSchema.index(
   { user: 1, idempotencyKey: 1 },

@@ -104,6 +104,11 @@ const isOnlineOrderPayable = (order, method) => order?.paymentMethod === method 
 // ---------------- ZaloPay ----------------
 const zalopay = require("../services/zalopayService");
 
+// Mỗi lần khách bấm thanh toán ZaloPay sinh một app_trans_id mới; giữ các mã gần nhất để tab cũ trả tiền vẫn khớp đơn.
+const MAX_ZALOPAY_ATTEMPTS = 10;
+const zalopayAttemptIds = (order) => [...new Set([...(order?.zalopayAppTransIds || []), order?.zalopayAppTransId].filter(Boolean))];
+const findOrderByAppTransId = (appTransId) => Order.findOne({ $or: [{ zalopayAppTransId: appTransId }, { zalopayAppTransIds: appTransId }] });
+
 const createZalopayPayment = async (req, res) => {
   if (!paymentCapabilities().ZALOPAY.available) return res.status(503).json({ success: false, message: "ZaloPay chưa sẵn sàng để thanh toán" });
   if (!isValidObjectId(req.body?.orderId)) return res.status(400).json({ success: false, message: "Mã đơn hàng không hợp lệ" });
@@ -122,6 +127,7 @@ const createZalopayPayment = async (req, res) => {
       expireSeconds: left === null ? undefined : Math.max(left, 300),
       description: `sandwich beauty - Thanh toan don ${order.orderCode || order._id}`,
     });
+    order.zalopayAppTransIds = [...zalopayAttemptIds(order).filter((id) => id !== appTransId), appTransId].slice(-MAX_ZALOPAY_ATTEMPTS);
     order.zalopayAppTransId = appTransId;
     await order.save();
     return res.status(200).json({ success: true, data: { paymentUrl: orderUrl } });
@@ -149,7 +155,14 @@ const applyZalopayStatus = async (order, { status, amount, zpTransId }, note) =>
  *  Trả về "paid" | "failed" | "processing" | "skipped". An toàn khi gọi nhiều lần. */
 const syncZalopayOrder = async (order, note = "Xuất kho sau khi đối soát ZaloPay") => {
   if (!order?.zalopayAppTransId || !isOnlineOrderPayable(order, "ZALOPAY")) return "skipped";
-  const remote = await zalopay.queryOrderStatus(order.zalopayAppTransId);
+  // Hỏi mã mới nhất trước; nếu chưa thanh toán thì hỏi các mã cũ hơn (khách có thể đã trả ở tab mở trước đó).
+  const ids = [order.zalopayAppTransId, ...zalopayAttemptIds(order).filter((id) => id !== order.zalopayAppTransId).reverse()];
+  let remote = await zalopay.queryOrderStatus(ids[0]);
+  for (const id of ids.slice(1)) {
+    if (remote.status === "paid") break;
+    const older = await zalopay.queryOrderStatus(id);
+    if (older.status === "paid") remote = older;
+  }
   try { await applyZalopayStatus(order, remote, note); }
   catch (error) { if (error.message !== "ORDER_NOT_PAYABLE") throw error; }
   if (remote.status !== "processing") console.log(`[ZaloPay] Đối soát đơn ${order.orderCode || order._id}: ${remote.status === "paid" ? "đã thanh toán" : "thất bại"}`);
@@ -208,7 +221,7 @@ const zalopayCallback = async (req, res) => {
     const { valid, data } = zalopay.verifyCallback(req.body);
     console.log(`[ZaloPay] Nhận callback${valid ? ` cho giao dịch ${data.app_trans_id}` : ": sai chữ ký, bỏ qua"}`);
     if (!valid) return res.status(200).json({ return_code: -1, return_message: "mac not equal" });
-    const order = await Order.findOne({ zalopayAppTransId: data.app_trans_id });
+    const order = await findOrderByAppTransId(data.app_trans_id);
     if (!order) return res.status(200).json({ return_code: 2, return_message: "order not found" });
     await applyZalopayStatus(order, { status: "paid", amount: Number(data.amount), zpTransId: data.zp_trans_id ? String(data.zp_trans_id) : "" }, "Xuất kho sau ZaloPay callback");
     return res.status(200).json({ return_code: 1, return_message: "success" });
@@ -227,14 +240,16 @@ const zalopayReturn = async (req, res) => {
     const trustedRedirect = zalopay.verifyRedirect(req.query);
     if (!trustedRedirect) console.warn("ZaloPay redirect checksum mismatch - check ZALOPAY_KEY2; verifying via status query");
     if (typeof req.query.apptransid !== "string" || !/^\d{6}_[\w-]{1,33}$/.test(req.query.apptransid)) return res.status(400).json({ success: false, message: "Thông tin giao dịch ZaloPay không hợp lệ" });
-    let order = await Order.findOne({ zalopayAppTransId: req.query.apptransid });
+    let order = await findOrderByAppTransId(req.query.apptransid);
     if (!order) return res.status(404).json({ success: false, message: "Không tìm thấy đơn hàng" });
     let gatewayStatus = "processing";
     if (isOnlineOrderPayable(order, "ZALOPAY")) {
       try {
-        const remote = await zalopay.queryOrderStatus(order.zalopayAppTransId);
-        gatewayStatus = remote.status;
-        await applyZalopayStatus(order, remote, "Xuất kho sau ZaloPay (xác minh trang kết quả)");
+        const remote = await zalopay.queryOrderStatus(req.query.apptransid);
+        // Lần thử cũ thất bại không được hủy đơn khi khách đã mở lần thanh toán mới hơn.
+        const isLatest = req.query.apptransid === order.zalopayAppTransId;
+        gatewayStatus = remote.status === "paid" || isLatest ? remote.status : "processing";
+        if (remote.status === "paid" || isLatest) await applyZalopayStatus(order, remote, "Xuất kho sau ZaloPay (xác minh trang kết quả)");
         order = (await Order.findById(order._id)) || order;
       } catch (error) {
         if (error.message === "INVALID_AMOUNT") return res.status(400).json({ success: false, message: "Số tiền thanh toán không hợp lệ" });

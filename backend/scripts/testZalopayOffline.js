@@ -90,6 +90,18 @@ const { paymentCapabilities } = require("../services/paymentCapabilities");
   remote = { status: "paid", amount: 150000, zpTransId: "88" };
   assert.equal(await syncZalopayOrder(order), "paid"); assert.equal(order.paymentStatus, "paid"); assert.equal(decremented, 1);
   assert.equal(await syncZalopayOrder(order), "skipped", "đơn đã thanh toán không hỏi lại"); assert.equal(decremented, 1);
+  // Khách mở thanh toán 2 lần rồi trả ở tab cũ: đối soát vẫn tìm ra mã cũ đã thanh toán
+  Object.assign(order, { paymentStatus: "unpaid", orderStatus: "pending", stockDeducted: false, zalopayAppTransIds: ["261113_old", "261113_abc"] }); decremented = 0;
+  const asked = [];
+  zalopay.queryOrderStatus = async (id) => { asked.push(id); return id === "261113_old" ? { status: "paid", amount: 150000, zpTransId: "99" } : { status: "processing" }; };
+  assert.equal(await syncZalopayOrder(order), "paid"); assert.deepEqual(asked, ["261113_abc", "261113_old"]);
+  assert.equal(order.paymentStatus, "paid"); assert.equal(order.zalopayTransId, "99"); assert.equal(decremented, 1);
+  // Trang kết quả của lần thử cũ thất bại không được hủy đơn đang có lần thanh toán mới hơn
+  Object.assign(order, { paymentStatus: "unpaid", orderStatus: "pending", stockDeducted: false });
+  zalopay.queryOrderStatus = async () => ({ status: "failed" });
+  r = res(); await zalopayReturn({ query: { ...redirect, apptransid: "261113_old" } }, r);
+  assert.equal(order.paymentStatus, "unpaid"); assert.equal(r.body.data.result, "pending");
+  zalopay.queryOrderStatus = async () => remote; delete order.zalopayAppTransIds;
   // Khách bấm "Tôi đã thanh toán, kiểm tra lại"
   Object.assign(order, { paymentStatus: "unpaid", stockDeducted: false, user: { equals: (id) => id === "u1" } }); decremented = 0;
   r = res(); await zalopayStatus({ params: { orderId: "507f1f77bcf86cd799439011" }, user: { _id: "u2", role: "customer" } }, r);

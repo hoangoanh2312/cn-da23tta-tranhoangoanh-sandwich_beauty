@@ -49,7 +49,7 @@ const VERIFY_GRACE_MS = 30 * 60 * 1000;
 /** beforeRelease(order): hỏi lại cổng thanh toán trước khi hủy, tránh hủy nhầm đơn khách đã trả tiền
  *  nhưng cổng chưa báo về (chạy localhost không nhận được callback, khách đóng trình duyệt sớm). */
 const releaseExpiredReservations = async ({ now = new Date(), limit = 50, beforeRelease } = {}) => {
-  const candidates = await Order.find(expiredFilter(now)).select("_id paymentMethod paymentStatus orderStatus zalopayAppTransId total reservedUntil").limit(limit).lean();
+  const candidates = await Order.find(expiredFilter(now)).select("_id paymentMethod paymentStatus orderStatus zalopayAppTransId zalopayAppTransIds total reservedUntil").limit(limit).lean();
   let released = 0;
   for (const candidate of candidates) {
     const { _id } = candidate;

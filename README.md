@@ -6,7 +6,7 @@
 
 ### Website bán mỹ phẩm tích hợp trợ lý phân tích da
 
-*Đồ án tốt nghiệp: "Xây dựng website bán mỹ phẩm tích hợp trợ lý ảo phân tích da và gợi ý sản phẩm cá nhân hóa"*
+*Đồ án chuyên ngành: "Xây dựng website bán mỹ phẩm tích hợp trợ lý ảo phân tích da và gợi ý sản phẩm cá nhân hóa"*
 
 [![Website](https://img.shields.io/badge/Website-sandwich--beauty.vercel.app-7a2048?style=for-the-badge&logo=vercel&logoColor=white)](https://sandwich-beauty.vercel.app)
 [![API](https://img.shields.io/badge/API-Render-46e3b7?style=for-the-badge&logo=render&logoColor=white)](https://cn-da23tta-tranhoangoanh-sandwich-beauty.onrender.com/api/health)

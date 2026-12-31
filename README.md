@@ -121,11 +121,10 @@ SkinAdvisorShop/
 │       ├── components/   Thành phần giao diện dùng lại
 │       ├── contexts/     Trạng thái dùng chung: đăng nhập, giỏ hàng, yêu thích
 │       └── test/         Kiểm thử giao diện
-├── ml/                   Notebook huấn luyện YOLO (phiên bản 2)
 ├── src/                  Tài nguyên và dữ liệu thử nghiệm
 │   ├── anh/              Ảnh gốc sản phẩm
-│   ├── ml/               Notebook huấn luyện và kết quả (training-report)
-│   ├── docs/             Hướng dẫn cấu hình Cloudinary, Google OAuth; ghi chú thiết kế
+│   ├── ml/               Notebook huấn luyện YOLO (bản 1, bản 2) và kết quả (training-report)
+│   ├── docs/             Hướng dẫn cấu hình Cloudinary, Google OAuth
 │   └── scripts/, models/, utils/   Script hỗ trợ demo, rà soát giá
 ├── progress-report/      Báo cáo tiến độ
 ├── thesis/               Tài liệu đồ án

@@ -80,8 +80,6 @@
     "content:sourced:preview": "node -r ./config/dnsFallback.js scripts/applyIngredientEvidence.js",
     "content:sourced:apply": "node -r ./config/dnsFallback.js scripts/applyIngredientEvidence.js --apply --confirm=ADD_SOURCED_INGREDIENT_CONTENT",
     "db:doctor": "node scripts/dbDoctor.js",
-    "vnpay:cleanup:preview": "node -r ./config/dnsFallback.js scripts/removeVnpayOrders.js",
-    "vnpay:cleanup:apply": "node -r ./config/dnsFallback.js scripts/removeVnpayOrders.js --apply",
     "revenue:check": "node -r ./config/dnsFallback.js scripts/checkRevenue.js",
     "revenue:confirm-transfer": "node -r ./config/dnsFallback.js scripts/checkRevenue.js --confirm-transfer --confirm=BANK_STATEMENT_CHECKED",
     "revenue:fix": "node -r ./config/dnsFallback.js scripts/checkRevenue.js --apply --confirm=FIX_COMPLETED_ORDER_PAYMENT",

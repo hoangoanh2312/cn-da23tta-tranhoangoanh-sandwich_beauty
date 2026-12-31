@@ -1,5 +1,5 @@
 // Phát hiện từng nốt mụn bằng mô hình YOLO tự huấn luyện (ACNE04), chạy ONNX ngay trên server.
-// Notebook huấn luyện: ml/acne_yolo_training.ipynb. Nếu chưa có model hoặc chưa cài thư viện,
+// Notebook huấn luyện: src/ml/acne_yolo_training_v2.ipynb. Nếu chưa có model hoặc chưa cài thư viện,
 // detector báo "không khả dụng" và hệ thống quay về chỉ dùng Gemini — không làm hỏng luồng phân tích.
 const fs = require("fs");
 const path = require("path");

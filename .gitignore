@@ -37,4 +37,10 @@ release/
 
 # Bao cao do an va ghi chu chuan bi bao ve: giu o may, khong dua len repo cong khai
 *.docx
+!thesis/doc/*.docx
+!progress-report/*.docx
 GIAI_THICH_MA_NGUON_CHO_BAO_CAO.md
+
+# Ban sao luu tu dong cua PowerDesigner
+*.pdb
+*.oob
